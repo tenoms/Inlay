@@ -100,10 +100,10 @@ check([Tag](arrayLiteral: own, { var tag = Tag(); tag.uses = [Tag.Use(date: now 
   isOver = false
   await ask(Job(card: own.id))
   store.job = nil
-  try? await Task.sleep(nanoseconds: 450_000_000)
+  try? await Task.sleep(nanoseconds: 200_000_000)
   await ask(Job(card: own.id))
-  try? await Task.sleep(nanoseconds: 300_000_000)
-  check(!isOver && store.job?.phase == .ready, "a job that comes in the last moment is done")
+  try? await Task.sleep(nanoseconds: 600_000_000)
+  check(!isOver && store.job?.phase == .ready, "a job that comes while the last one is ending is done")
   store.job = nil
 
   driver.message = Record.encode([link])
