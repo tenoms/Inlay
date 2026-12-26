@@ -74,12 +74,12 @@ check([Tag](arrayLiteral: own, { var tag = Tag(); tag.uses = [Tag.Use(date: now 
   driver.readAll()
   await reach(.done, "a reader has read it")
   await reach(nil, "puts itself away")
-  check(store[own.id]?.uses?.map(\.reach) == [.read], "the use is written down")
+  check(store[own.id]?.uses.map(\.reach) == [.read], "the use is written down")
   await ask(Job(card: own.id))
   Job(card: own.id).toggle()
   await reach(nil, "the same tap once more ends it")
   try? await Task.sleep(nanoseconds: 900_000_000)
-  check(isOver && store[own.id]?.uses?.count == 1, "stopping at once is no use")
+  check(isOver && store[own.id]?.uses.count == 1, "stopping at once is no use")
   for kind in [Job.Kind.write, .lock, .format] {
     await ask(Job(kind: kind, card: own.id))
     Job(card: own.id).toggle()
@@ -92,9 +92,9 @@ check([Tag](arrayLiteral: own, { var tag = Tag(); tag.uses = [Tag.Use(date: now 
     try? await Task.sleep(nanoseconds: 200_000_000)
     store.job = nil
     try? await Task.sleep(nanoseconds: 100_000_000)
-    check(store[own.id]?.uses?.last?.reach == reach, "a reader came \(reach)")
+    check(store[own.id]?.uses.last?.reach == reach, "a reader came \(reach)")
   }
-  check(store[own.id]?.uses?.map(\.reach) == [.near, .known], "the oldest use makes way")
+  check(store[own.id]?.uses.map(\.reach) == [.near, .known], "the oldest use makes way")
   Store.settings = Settings()
 
   isOver = false

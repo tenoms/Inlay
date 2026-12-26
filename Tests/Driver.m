@@ -18,10 +18,7 @@ typedef void (^Receiver)(NFStatus, NFData *);
     dispatch_once(&once, ^{
         one = [Rehearsal new];
         one.message = [NSData data];
-        one.uid = [NSData dataWithBytes:(uint8_t[]){4, 0x6F, 0x21, 0x9A, 0x5C, 0x12, 0x80} length:7];
-        one.version = [NSData dataWithBytes:(uint8_t[]){0, 4, 4, 2, 1, 0, 0x0F, 3} length:8];
-        one.memory = [NSMutableData dataWithLength:180];
-        (one.capacity = 137), (one.isFormatted = YES);
+        one.isFormatted = YES;
         static int token;
         notify_register_dispatch("inlay.tag", &token, dispatch_get_main_queue(), ^(int t) { [one findTag]; });
         notify_register_dispatch("inlay.pass", &token, dispatch_get_main_queue(), ^(int t) { [one pass]; });
@@ -31,11 +28,7 @@ typedef void (^Receiver)(NFStatus, NFData *);
 }
 - (NFMode)mode { return now; }
 - (void)findTag {
-    NFTag tag = {.handle = (NFRemoteRef)1, .kind = 1, .uidLength = self.uid.length};
-    tag.a.sak = self.sak;
-    tag.a.atqa[0] = 0x44;
-    memcpy(tag.uid, self.uid.bytes, self.uid.length);
-    self.isGone = NO;
+    NFTag tag = {.handle = (NFRemoteRef)1, .kind = 1, .a = {.atqa = {0x44}}, .uid = {4, 0x6F, 0x21, 0x9A, 0x5C, 0x12, 0x80}, .uidLength = 7};
     if (now.polling) onTags(NULL, &tag, 1, 0);
 }
 - (void)pass { onField(NULL, true); }
@@ -73,7 +66,6 @@ typedef void (^Receiver)(NFStatus, NFData *);
 }
 @end
 #define R Rehearsal.shared
-#define LOSE if (R.isGone) return 6
 
 NFDriverRef NFDriverOpen(const void *o, bool *s) { return (NFDriverRef)1; }
 void NFDriverPreventReset(NFDriverRef d, bool p) {}
@@ -86,27 +78,25 @@ bool NFDriverChangeReaderModeDynamicRFSetting(NFDriverRef d, const int32_t *l, u
 void NFDriverSetPollingConfig(NFDriverRef d, uint32_t t, uint32_t r) {}
 bool NFDriverSetConfiguration(NFDriverRef d, const NFMode *mode, const NFRouting *routing) { R->now = *mode; return !(mode->polling && mode->emulation); }
 bool NFDriverRestartDiscovery(NFDriverRef d, bool s) { return true; }
-NFStatus NFDriverRemoteDevConnect(NFDriverRef d, NFRemoteRef t) { LOSE; return 0; }
+NFStatus NFDriverRemoteDevConnect(NFDriverRef d, NFRemoteRef t) { return 0; }
 NFStatus NFDriverRemoteDevDisconnect(NFDriverRef d, NFRemoteRef t, uint32_t m) { return 0; }
 NFStatus NFDriverRemoteDevCheckPresence(NFDriverRef d, NFRemoteRef t) { return 6; }
 NFStatus NFDriverRemoteDevCheckNdef(NFDriverRef d, NFRemoteRef t, NFNdefInfo *info) {
-    LOSE;
-    *info = (NFNdefInfo){true, !R.isLocked, R.message.length, R.capacity};
+    *info = (NFNdefInfo){true, !R.isLocked, R.message.length, 137};
     return R.isFormatted ? 0 : 12;
 }
 NFStatus NFDriverRemoteDevReadNdef(NFDriverRef d, NFRemoteRef t, NFData *buffer, uint32_t *length) {
-    LOSE;
     *length = (uint32_t)MIN(buffer->length, R.message.length);
     memcpy((void *)buffer->bytes, R.message.bytes, *length);
     return 0;
 }
-NFStatus NFDriverRemoteDevWriteNdef(NFDriverRef d, NFRemoteRef t, const NFData *data) { LOSE; if (!R.losesWrites) R.message = [NSData dataWithBytes:data->bytes length:data->length]; return 0; }
-NFStatus NFDriverRemoteDevWriteLockNdef(NFDriverRef d, NFRemoteRef t) { LOSE; R.isLocked = YES; return 0; }
-NFStatus NFDriverRemoteDevFormatNdef(NFDriverRef d, NFRemoteRef t, const NFData *key) { if (R.capacity) R.isFormatted = YES; return 0; }
+NFStatus NFDriverRemoteDevWriteNdef(NFDriverRef d, NFRemoteRef t, const NFData *data) { R.message = [NSData dataWithBytes:data->bytes length:data->length]; return 0; }
+NFStatus NFDriverRemoteDevWriteLockNdef(NFDriverRef d, NFRemoteRef t) { R.isLocked = YES; return 0; }
+NFStatus NFDriverRemoteDevFormatNdef(NFDriverRef d, NFRemoteRef t, const NFData *key) { R.isFormatted = YES; return 0; }
 NFStatus NFDriverRemoteDeviceIso14443Transceive(NFDriverRef d, NFRemoteRef t, const NFData *command, NFData **answer, double timeout) {
-    LOSE;
-    if (command->bytes[0] == 0x60 && R.version) *answer = NFDataCreateWithBytes(R.version.bytes, R.version.length);
-    else if (command->bytes[0] == 0x30) *answer = NFDataCreateWithBytes(R.memory.bytes + command->bytes[1] * 4, 16);
+    static const uint8_t version[] = {0, 4, 4, 2, 1, 0, 0x0F, 3}, memory[180];  // of an NTAG213
+    if (command->bytes[0] == 0x60) *answer = NFDataCreateWithBytes(version, sizeof version);
+    else if (command->bytes[0] == 0x30) *answer = NFDataCreateWithBytes(memory + command->bytes[1] * 4, 16);
     else return 7;
     return 0;
 }

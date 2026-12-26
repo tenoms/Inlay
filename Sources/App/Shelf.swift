@@ -33,7 +33,7 @@ enum Shelf {
       ] as [String: Any])
     }
     _ = System.type("LSApplicationWorkspace", in: "CoreServices", as: Workspace.Type.self)?.defaultWorkspace()
-      .registerApplicationDictionary(["ApplicationType": "System", "CFBundleIdentifier": id, "Path": app.path, "_LSBundlePlugins": Dictionary(uniqueKeysWithValues: plugins)])
+      .registerApplicationDictionary(["ApplicationType": "System", "CFBundleIdentifier": id, "Path": app.path, "Entitlements": ["com.apple.developer.legacyvoip": true], "_LSBundlePlugins": Dictionary(uniqueKeysWithValues: plugins)])
   }
 
   /// Keeps the Lock Screen where it is when a widget on it is tapped. SpringBoard leaves it before it hands over the tap, unless the app of the widget is among the icons it knows,

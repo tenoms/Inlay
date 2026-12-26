@@ -24,7 +24,7 @@ struct Tag: Codable, Hashable, Identifiable {
   var cover: Cover
   var created = Date()
   /// When it was used, the last one at the end.
-  var uses: [Use]?
+  var uses: [Use] = []
 
   init(chip: Chip) { (self.chip, cover) = (chip, .mask(Mask.allCases[Int(chip.uid.last ?? 0) % Mask.allCases.count])) }
 
@@ -42,8 +42,8 @@ extension [Tag] {
   /// The cards for this moment first: those used most around this time of day, then the ones used last.
   func likely(at time: Date = Date()) -> [Tag] {
     func rank(_ tag: Tag) -> (Int, Date) {
-      let times = (tag.uses ?? []).map { time.timeIntervalSince($0.date) }.filter { $0 < 30 * 86400 && abs($0.remainder(dividingBy: 86400)) < 5400 }.count
-      return (times < 3 ? 0 : times, tag.uses?.last?.date ?? .distantPast)
+      let times = tag.uses.map { time.timeIntervalSince($0.date) }.filter { $0 < 30 * 86400 && abs($0.remainder(dividingBy: 86400)) < 5400 }.count
+      return (times < 3 ? 0 : times, tag.uses.last?.date ?? .distantPast)
     }
     return sorted { rank($0) > rank($1) }
   }

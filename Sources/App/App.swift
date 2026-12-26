@@ -13,6 +13,7 @@ struct CardsApp: App {
       HomeView().environmentObject(store).tint(.brand)
         .onAppear {
           updates = Shelf.follow(store)
+          Gap.update()
           DispatchQueue.global().async(execute: Shelf.setUp)
         }
         .onOpenURL { store.load([$0]) }
@@ -38,7 +39,7 @@ extension Tag {
   /// The same card once more, without its past.
   var copy: Tag {
     var copy = self
-    (copy.id, copy.created, copy.uses) = (UUID(), Date(), nil)
+    (copy.id, copy.created, copy.uses) = (UUID(), Date(), [])
     return copy
   }
 }

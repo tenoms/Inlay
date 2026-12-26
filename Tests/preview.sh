@@ -9,5 +9,5 @@ xcrun -sdk $sdk clang -target $target -fobjc-arc -c Tests/Driver.m -o .build/pre
 OPTIMIZE=-Onone KEEPER='-DNFCD="none"' Tools/bundle.sh "$app" $sdk $target .build/preview/Driver.o
 codesign -s - --force "$app"/Runner.app/PlugIns/*.appex "$app/Runner.app" "$app" 2>/dev/null
 xcrun simctl install "$device" "$app"
-chmod +x "$(xcrun simctl get_app_container "$device" io.github.tenoms.inlay)"/keeper  # which the simulator takes away
+chmod +x "$(xcrun simctl get_app_container "$device" io.github.tenoms.inlay)"/{keeper,gap}  # which the simulator takes away
 xcrun simctl launch --terminate-running-process "$device" io.github.tenoms.inlay

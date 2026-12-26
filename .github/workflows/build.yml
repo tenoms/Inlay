@@ -27,7 +27,7 @@ jobs:
           cd "$RUNNER_TEMP/tipa/Payload/Inlay.app"
           version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
           [[ "$GITHUB_REF_TYPE" != tag || "$GITHUB_REF_NAME" == "v$version" ]] || { echo "::error::The tag is $GITHUB_REF_NAME, but the app says $version"; exit 1; }
-          for binary in Inlay keeper Runner.app/Runner Runner.app/PlugIns/{Cards.appex/Cards,Picker.appex/Picker}; do
+          for binary in Inlay keeper gap Runner.app/Runner Runner.app/PlugIns/{Cards.appex/Cards,Picker.appex/Picker}; do
             signature=$(codesign -dvv "$binary" 2>&1)
             grep -q '^TeamIdentifier=not set$' <<< "$signature" && ! grep -q '^Authority=' <<< "$signature" || { echo "::error::$binary carries a signature by Apple"; exit 1; }
           done

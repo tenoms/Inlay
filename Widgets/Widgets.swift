@@ -76,7 +76,7 @@ private struct Tile: View {
       VStack(alignment: .leading, spacing: 1) {
         if isLarge { Image(systemName: "wave.3.right").font(.title2.weight(.semibold)); Spacer() }
         Text(card?.title ?? String(localized: "先在 App 里添加卡片")).font(isLarge ? .headline : .subheadline.weight(.semibold)).lineLimit(isLarge ? 2 : 1)
-        if let last = card?.uses?.last?.date { Text(last, format: .dateTime.weekday().hour().minute()).font(.caption2.weight(.medium)).opacity(0.7) }
+        if let last = card?.uses.last?.date { Text(last, format: .dateTime.weekday().hour().minute()).font(.caption2.weight(.medium)).opacity(0.7) }
       }
       .minimumScaleFactor(0.5).foregroundStyle(board.ink).padding(isLarge ? 22 : 17)
     }

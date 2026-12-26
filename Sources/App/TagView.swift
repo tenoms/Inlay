@@ -40,7 +40,7 @@ struct TagView: View {
         }
         Toggle("允许读卡器改写", isOn: Binding { tag.room?.writable == true } set: { tag.room = .init(writable: $0, capacity: tag.room?.capacity ?? 8190) })
       }
-      if let uses = tag.uses, !uses.isEmpty { history(uses) }
+      if !tag.uses.isEmpty { history }
       Section {
         ForEach($tag.records) { $record in RecordRow(record: $record) }
           .onDelete { tag.records.remove(atOffsets: $0) }.onMove { tag.records.move(fromOffsets: $0, toOffset: $1) }
@@ -78,8 +78,8 @@ struct TagView: View {
   }
 
   /// When it was used: every dot is a day and a time, so habits show as lines. The gray ones met no reader.
-  private func history(_ uses: [Tag.Use]) -> some View {
-    let shown = Array(uses.reversed().prefix(showsAll ? uses.count : 3))
+  private var history: some View {
+    let uses = tag.uses, shown = Array(uses.reversed().prefix(showsAll ? uses.count : 3))
     return Section {
       Chart(uses.suffix(300), id: \.self) { use in
         PointMark(x: .value("日期", use.date), y: .value("时间", use.date.timeIntervalSince(Calendar.current.startOfDay(for: use.date)) / 3600)).symbolSize(28).foregroundStyle(use.reach == .away ? Color.gray.opacity(0.5) : .brand)
@@ -93,9 +93,9 @@ struct TagView: View {
         }
         .font(.callout)
       }
-      .onDelete { places in tag.uses?.removeAll { use in places.contains { shown[$0] == use } } }
+      .onDelete { places in tag.uses.removeAll { use in places.contains { shown[$0] == use } } }
       if uses.count > 3, !showsAll { Button("全部 \(uses.count) 次") { showsAll = true } }
-      Menu("清空记录") { Button("清空 \(uses.count) 次记录", role: .destructive) { tag.uses = nil } }
+      Menu("清空记录") { Button("清空 \(uses.count) 次记录", role: .destructive) { tag.uses = [] } }
     } header: { Text("用卡记录") } footer: { Text("只认卡号的门禁读完不一定有回应，会记为“靠近了读卡器”。") }
   }
 
@@ -145,10 +145,11 @@ private struct HexField: View {
   @State private var text = ""
 
   var body: some View {
-    let isWhole = Data(hex: text).map { sizes?.contains($0.count) ?? true } == true
-    TextField("00 A1 B2", text: $text, axis: .vertical).font(.callout.monospaced()).multilineTextAlignment(sizes == nil ? .leading : .trailing).foregroundStyle(isWhole ? Color.primary : .red).autocorrectionDisabled()
-      .onAppear { text = data.hex(sizes == nil ? " " : ":") }.onChange(of: text) { if isWhole || Data(hex: $0) != nil, let new = Data(hex: $0), sizes?.contains(new.count) ?? true { data = new } }
+    TextField("00 A1 B2", text: $text, axis: .vertical).font(.callout.monospaced()).multilineTextAlignment(sizes == nil ? .leading : .trailing).foregroundStyle(whole(text) == nil ? .red : Color.primary).autocorrectionDisabled()
+      .onAppear { text = data.hex(sizes == nil ? " " : ":") }.onChange(of: text) { if let new = whole($0) { data = new } }
   }
+
+  private func whole(_ text: String) -> Data? { Data(hex: text).flatMap { sizes?.contains($0.count) ?? true ? $0 : nil } }
 }
 
 /// Picks a person from Contacts. The app never sees the others.

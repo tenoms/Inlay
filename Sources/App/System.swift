@@ -13,4 +13,13 @@ enum System {
     _ = load(framework)
     return dlsym(UnsafeMutableRawPointer(bitPattern: -2), name).map { unsafeBitCast($0, to: type) }
   }
+
+  /// Starts a program of this app, which goes on when the app ends.
+  @discardableResult static func start(_ program: String, _ arguments: [String]) -> Bool {
+    let path = Bundle.main.bundlePath.replacingOccurrences(of: "/Runner.app", with: "") + "/" + program
+    var words = ([path] + arguments).map { strdup($0) } + [nil]
+    defer { words.forEach { free($0) } }
+    signal(SIGCHLD, SIG_IGN)  // nobody waits for it to end
+    return posix_spawn(nil, path, nil, nil, &words, environ) == 0
+  }
 }

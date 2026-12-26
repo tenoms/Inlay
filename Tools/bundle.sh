@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Puts the app together. bundle.sh <app> <sdk> <target> [more for the app's swiftc]
 set -eu
-app=$1 sdk=$2 target=$3 runner="$1/Runner.app" id=io.github.tenoms.inlay version=1.0.1; shift 3
+app=$1 sdk=$2 target=$3 runner="$1/Runner.app" id=io.github.tenoms.inlay version=1.2.0; shift 3
 work=$(mktemp -d /tmp/inlay-bundle.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 swift() { xcrun -sdk $sdk swiftc ${OPTIMIZE:--O} -wmo -swift-version 5 -parse-as-library -target $target -Xlinker -dead_strip "$@" }
@@ -23,12 +23,15 @@ bundle() {
 }
 
 bundle "$app" $id APPL "$(<Resources/app.json)"
-bundle "$runner" $id.runner APPL '{"SBAppTags": ["hidden"], "SBLaunchSuspendedAlways": true, "CFBundleURLTypes": [{"CFBundleURLSchemes": ["'$id'.runner"]}]}'
+bundle "$runner" $id.runner APPL '{"SBAppTags": ["hidden"], "SBLaunchSuspendedAlways": true, "UIBackgroundModes": ["voip"], "CFBundleURLTypes": [{"CFBundleURLSchemes": ["'$id'.runner"]}]}'
 bundle "$runner/PlugIns/Cards.appex" $id.runner.cards 'XPC!' '{"NSExtension": {"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"}}'
 bundle "$runner/PlugIns/Picker.appex" $id.runner.picker 'XPC!' '{"NSExtension": {"NSExtensionPointIdentifier": "com.apple.intents-service", "NSExtensionPrincipalClass": "Picker", "NSExtensionAttributes": {"IntentsSupported": ["PickCardsIntent"]}}}'
 
 xcrun -sdk $sdk clang -target $target -Os ${=KEEPER:-} -Wall -Wextra -Werror Sources/Radio/keeper.c -o "$app/keeper" &
-swift -module-name Runner Widgets/Runner.swift Sources/App/System.swift Sources/Radio/Desk.swift Sources/Core/*.swift -o "$runner/Runner" &
+xcrun -sdk $sdk clang -target $target -Os -Wall -Wextra -Werror -fobjc-arc -framework QuartzCore -framework CoreGraphics Sources/App/gap.m -o "$app/gap" &
+# SpringBoard starts apps for calls after a reboot only if they say that they were made for iOS 14 or older.
+{ swift -module-name Runner Widgets/Runner.swift Sources/App/{System,Gap}.swift Sources/Radio/Desk.swift Sources/Core/*.swift -o "$runner/Runner"
+  xcrun vtool -set-build-version ${${sdk/iphonesimulator/iossim}/iphoneos/ios} 16.0 14.0 -replace -output "$runner/Runner" "$runner/Runner"; } &
 extension Cards Widgets/{Widgets,Intent}.swift Sources/App/Card.swift Sources/Core/*.swift &
 extension Picker Widgets/{Picker,Intent}.swift Sources/Core/*.swift &
 

@@ -9,8 +9,8 @@ struct Job: Codable, Equatable {
   var kind = Kind.use, card: Tag.ID?, isRepeated = false, phase = Phase.asked, note = "", end = Date() + 10
 }
 
-/// What the user has chosen: how many seconds a card waits for a reader, and how many uses of each card are kept.
-struct Settings: Codable, Equatable { var seconds = 10, uses = 100 }
+/// What the user has chosen: how many seconds a card waits for a reader, how many uses of each card are kept, and whether the middle of the Dynamic Island is lit.
+struct Settings: Codable, Equatable { var seconds = 10, uses = 100, showsGap = false }
 
 /// The cards and the job, each in a file. The app, the island and the widgets are processes of their own and tell each other when something changes.
 @MainActor final class Store: ObservableObject {

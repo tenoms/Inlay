@@ -114,14 +114,14 @@ private let log = Logger(subsystem: Store.id, category: "job")
   /// Writes down when a card was used, over the oldest ones when there are enough. One that was put away at once was none.
   private func settle() {
     if tag4.wasRead { used?.use.reach = .read }
-    if let used, used.use.reach != .away || Date().timeIntervalSince(used.use.date) > 3 { store.update(used.card) { $0.uses = (($0.uses ?? []) + [used.use]).suffix(Store.settings.uses) } }
+    if let used, used.use.reach != .away || Date().timeIntervalSince(used.use.date) > 3 { store.update(used.card) { $0.uses = ($0.uses + [used.use]).suffix(Store.settings.uses) } }
     used = nil
   }
 
   private func after(_ seconds: Double, _ work: @escaping () -> Void) {
     clock?.cancel()
     clock = Task {
-      try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9))
+      try? await Task.sleep(for: .seconds(seconds), tolerance: .zero)  // or the 0 would stay for a while
       if !Task.isCancelled { work() }
     }
   }

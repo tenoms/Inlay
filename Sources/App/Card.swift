@@ -132,7 +132,7 @@ struct CardFace: View {
             HStack(alignment: .lastTextBaseline) {
               Text(tag.chip.model)
               Spacer()
-              if let last = tag.uses?.last?.date { Text(last, format: .relative(presentation: .named)) }
+              if let last = tag.uses.last?.date { Text(last, format: .relative(presentation: .named)) }
             }
             .font(.caption.weight(.medium)).opacity(0.8)
           }

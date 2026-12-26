@@ -4,11 +4,8 @@
 
 @interface Rehearsal : NSObject
 @property (class, readonly, nonnull) Rehearsal *shared;
-@property (nonatomic, nonnull) NSData *message, *uid, *memory;
-@property (nonatomic, nullable) NSData *version;
-@property (nonatomic) uint8_t sak;
-@property (nonatomic) NSUInteger capacity;
-@property (nonatomic) BOOL isFormatted, isLocked, isGone, losesWrites;
+@property (nonatomic, nonnull) NSData *message;
+@property (nonatomic) BOOL isFormatted, isLocked;
 /// How the phone looks to a reader now, and what the mode is.
 @property (nonatomic, nullable) NSData *shownUID;
 @property (nonatomic, readonly) NFMode mode;
