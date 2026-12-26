@@ -18,8 +18,14 @@ Inlay 是卡片里由线圈和芯片组成的那片内芯，图标画的就是�
 <p align="center"><img src="docs/media/parts.webp" alt="主屏幕小组件、照片卡面和用卡记录" width="100%"></p>
 <p align="center"><sub>画面取自模拟器里运行的 App，小组件由同一份代码画出。卡片、UID 和读卡器都是虚构的。</sub></p>
 
+## 安装
+
+1. 在 [Releases](https://github.com/tenoms/Inlay/releases/latest) 下载 `Inlay.tipa`，用 TrollStore 打开并安装。
+2. 打开一次 Inlay，小组件才会出现在系统的小组件列表里。更新后也一样。
+
 ## 需要知道的
 
+- 在 iPhone 14 Pro、iOS 16.3.1 上测试。读写实体标签和被读卡器读取目前只用模拟的芯片测过，重要的标签请先备份。
 - 用卡和扫描时，系统的 NFC 服务会暂停，Apple Pay 用不了；结束后自动恢复。
 - 模拟的是 UID 和 NDEF 内容，不能复制加密的门禁卡、交通卡或银行卡。
 - 读卡器看到的一定是 4 类标签。只认 NTAG 或 MIFARE Classic 的读卡器，可能不接受手机。

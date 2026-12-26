@@ -1,0 +1,60 @@
+# Tests and builds the .tipa on every change. A tag such as v1.0 also publishes it, with the notes from CHANGELOG.md.
+# No Apple ID, certificate or profile is involved, and no secret has to be set up: ldid only writes the entitlements, and TrollStore does the rest.
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["**.md", "docs/**"]  # does not apply to tags
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.2.app/Contents/Developer  # what the app is tested with
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install ldid
+      - run: ./build.sh
+      - name: Check the version, and that nobody's Apple identity is in it
+        run: |
+          unzip -q Inlay.tipa -d "$RUNNER_TEMP/tipa"
+          cd "$RUNNER_TEMP/tipa/Payload/Inlay.app"
+          version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
+          [[ "$GITHUB_REF_TYPE" != tag || "$GITHUB_REF_NAME" == "v$version" ]] || { echo "::error::The tag is $GITHUB_REF_NAME, but the app says $version"; exit 1; }
+          for binary in Inlay keeper Runner.app/Runner Runner.app/PlugIns/{Cards.appex/Cards,Picker.appex/Picker}; do
+            signature=$(codesign -dvv "$binary" 2>&1)
+            grep -q '^TeamIdentifier=not set$' <<< "$signature" && ! grep -q '^Authority=' <<< "$signature" || { echo "::error::$binary carries a signature by Apple"; exit 1; }
+          done
+          [[ -z "$(find . -name '*.mobileprovision')" ]] || { echo "::error::There is a provisioning profile in the package"; exit 1; }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Inlay
+          path: Inlay.tipa
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: Inlay
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v version="${GITHUB_REF_NAME#v}" '/^## /{ split($2, title, "（"); wanted = title[1] "" == version ""; next } wanted' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md says nothing about $GITHUB_REF_NAME"; exit 1; }
+          printf '\n---\n\n下载 `Inlay.tipa`，用 TrollStore 安装。要求和步骤见 [README](%s#安装)。\n' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" >> notes.md
+          gh release create "$GITHUB_REF_NAME" Inlay.tipa --verify-tag --title "Inlay ${GITHUB_REF_NAME#v}" --notes-file notes.md
