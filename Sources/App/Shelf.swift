@@ -13,6 +13,11 @@ enum Shelf {
 
   /// TrollStore only tells the system of the app it installs. This does the same for the one inside, after an update or when the system has forgotten it.
   static func setUp() {
+    register()
+    stay()
+  }
+
+  private static func register() {
     let app = Bundle.main.bundleURL.appendingPathComponent("Runner.app").resolvingSymlinksInPath()
     let known = System.type("LSApplicationProxy", in: "CoreServices", as: Proxy.Type.self)?.applicationProxyForIdentifier(id), made = try? app.appendingPathComponent("Runner").resourceValues(forKeys: [.creationDateKey]).creationDate
     guard let made, known?.bundleURL?.resolvingSymlinksInPath() != app || known?.registeredDate ?? .distantPast < made else { return }
@@ -30,6 +35,18 @@ enum Shelf {
     _ = System.type("LSApplicationWorkspace", in: "CoreServices", as: Workspace.Type.self)?.defaultWorkspace()
       .registerApplicationDictionary(["ApplicationType": "System", "CFBundleIdentifier": id, "Path": app.path, "_LSBundlePlugins": Dictionary(uniqueKeysWithValues: plugins)])
   }
+
+  /// Keeps the Lock Screen where it is when a widget on it is tapped. SpringBoard leaves it before it hands over the tap, unless the app of the widget is among the icons it knows,
+  /// and those go by a name that the layout of the Home Screen gives them. So there is one more in it that goes by the runner's, in a list that the iPhone keeps but does not show. The runner itself still has no icon.
+  private static func stay() {
+    let file = URL(fileURLWithPath: "/var/mobile/Library/SpringBoard/IconState.plist"), list = "favoriteToday"
+    guard let data = try? Data(contentsOf: file), var layout = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { return }
+    let icons = layout[list] as? [Any] ?? []
+    guard !icons.contains(where: { ($0 as? [String: Any])?["displayIdentifier"] as? String == id }) else { return }
+    layout[list] = icons + [["iconType": "custom", "elementType": "widget", "gridSize": "small", "displayIdentifier": id, "uniqueIdentifier": id, "containerBundleIdentifier": id, "bundleIdentifier": id + ".cards", "widgetIdentifier": "card"]]
+    guard let new = try? PropertyListSerialization.data(fromPropertyList: layout, format: .binary, options: 0), (try? new.write(to: file, options: .atomic)) != nil else { return }
+    System.type("SBSHomeScreenService", in: "SpringBoardServices", as: HomeScreen.Type.self)?.init().reloadHomeScreenLayout()
+  }
 }
 
 @_silgen_name("proc_listallpids") private func proc_listallpids(_ ids: UnsafeMutablePointer<pid_t>, _ size: Int32) -> Int32
@@ -37,6 +54,10 @@ enum Shelf {
 @objc private protocol Tools {
   init()
   func reloadTimelinesOfKind(_ kind: String, containedIn id: String, reason: String, completion: @escaping (Error?) -> Void)
+}
+@objc private protocol HomeScreen {
+  init()
+  func reloadHomeScreenLayout()
 }
 @objc private protocol Proxy {
   static func applicationProxyForIdentifier(_ id: String) -> Self?

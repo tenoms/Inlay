@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Puts the app together. bundle.sh <app> <sdk> <target> [more for the app's swiftc]
 set -eu
-app=$1 sdk=$2 target=$3 runner="$1/Runner.app" id=io.github.tenoms.inlay version=1.0; shift 3
+app=$1 sdk=$2 target=$3 runner="$1/Runner.app" id=io.github.tenoms.inlay version=1.0.1; shift 3
 work=$(mktemp -d /tmp/inlay-bundle.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 swift() { xcrun -sdk $sdk swiftc ${OPTIMIZE:--O} -wmo -swift-version 5 -parse-as-library -target $target -Xlinker -dead_strip "$@" }
@@ -28,7 +28,7 @@ bundle "$runner/PlugIns/Cards.appex" $id.runner.cards 'XPC!' '{"NSExtension": {"
 bundle "$runner/PlugIns/Picker.appex" $id.runner.picker 'XPC!' '{"NSExtension": {"NSExtensionPointIdentifier": "com.apple.intents-service", "NSExtensionPrincipalClass": "Picker", "NSExtensionAttributes": {"IntentsSupported": ["PickCardsIntent"]}}}'
 
 xcrun -sdk $sdk clang -target $target -Os ${=KEEPER:-} -Wall -Wextra -Werror Sources/Radio/keeper.c -o "$app/keeper" &
-swift -module-name Runner Widgets/Runner.swift Sources/Radio/Desk.swift Sources/Core/*.swift -o "$runner/Runner" &
+swift -module-name Runner Widgets/Runner.swift Sources/App/System.swift Sources/Radio/Desk.swift Sources/Core/*.swift -o "$runner/Runner" &
 extension Cards Widgets/{Widgets,Intent}.swift Sources/App/Card.swift Sources/Core/*.swift &
 extension Picker Widgets/{Picker,Intent}.swift Sources/Core/*.swift &
 
