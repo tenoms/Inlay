@@ -15,8 +15,9 @@ extension Tag {
   private init?(original json: [String: Any]) {
     guard let uid = Data(hex: json["uid"] as? String ?? ""), !uid.isEmpty, let entries = json["records"] as? [[String: Any]] else { return nil }
     func data(_ value: Any?) -> Data { Data(base64Encoded: value as? String ?? "") ?? Data() }
-    let meta = json["rawMetadata"] as? [String: String] ?? [:], technology: Chip.Technology = [1: .typeA, 2: .typeB, 4: .felica, 16: .iso15693][json["technology"] as? Int ?? 0] ?? .unknown
-    self.init(chip: Chip(technology: technology, uid: uid, atqa: meta["AtqA"].flatMap { Data(hex: $0) }, sak: meta["SAK"].flatMap { Data(hex: $0) }?.first, history: meta["HistoricalBytes"].flatMap { Data(hex: $0) }))
+    let meta = json["rawMetadata"] as? [String: Any] ?? [:], technology: Chip.Technology = [1: .typeA, 2: .typeB, 4: .felica, 16: .iso15693][json["technology"] as? Int ?? 0] ?? .unknown
+    func bytes(_ key: String) -> Data? { meta[key].map(data).flatMap { $0.isEmpty ? nil : $0 } }
+    self.init(chip: Chip(technology: technology, uid: uid, atqa: bytes("atqa"), sak: bytes("sak")?.first, history: bytes("historicalBytes")))
     name = json["name"] as? String ?? ""
     records = entries.map { Record(format: UInt8($0["typeNameFormat"] as? Int ?? 5), type: data($0["type"]), identifier: data($0["identifier"]), payload: data($0["payload"])) }
     if let date = json["created"] as? Double { created = Date(timeIntervalSinceReferenceDate: date) }

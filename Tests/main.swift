@@ -43,8 +43,8 @@ for _ in 0..<20000 { _ = pad.answer([0, [0xA4, 0xB0, 0xD6].randomElement()!] + D
 var own = Tag(chip: Chip(uid: bytes("04A1B2C3D4E5F6"), atqa: bytes("4400"), sak: 0, version: bytes("0004040201001103")))
 (own.name, own.records) = ("门口", many)
 check(Tag.read(try! JSONEncoder().encode(own)) == [own] && own.chip.model == "NTAG215" && own.chip.maker == "NXP", "a file of our own")
-let theirs = Tag.read(Data(#"[{"uid":"08112233","name":"原版","technology":1,"isNdefCompatible":true,"records":[{"typeNameFormat":1,"type":"VQ==","identifier":"","payload":"BGEuY24="}]}]"#.utf8))
-check(theirs.first?.name == "原版" && theirs.first?.records.first?.content == .link("https://a.cn"), "a file of the original app")
+let theirs = Tag.read(Data(#"[{"uid":"08112233","name":"原版","technology":1,"rawMetadata":{"atqa":"BAA=","sak":"CA==","historicalBytes":"","type":9},"isNdefCompatible":true,"records":[{"typeNameFormat":1,"type":"VQ==","identifier":"","payload":"BGEuY24="}]}]"#.utf8))
+check(theirs.first?.name == "原版" && theirs.first?.records.first?.content == .link("https://a.cn") && theirs.first?.chip.model == "MIFARE Classic 1K" && theirs.first?.chip.atqa == bytes("0400"), "a file of the original app")
 let pages = ["04A1B28F", "C3D4E5F6", "00480000", "E1101200", "0308D101", "04550461", "2E63FE00"].enumerated().map { "Page \($0.offset): \($0.element)" }.joined(separator: "\n")
 let zero = Tag.read(Data("Filetype: Flipper NFC device\nDevice type: NTAG/Ultralight\nUID: 04 A1 B2 C3 D4 E5 F6\nATQA: 00 44\nSAK: 00\n\(pages)".utf8)).first
 check(zero?.chip.atqa == bytes("4400"), "a file of Flipper Zero")
