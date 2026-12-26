@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/media/hero.webp" alt="Inlay：点一下，手机就是那张卡。三台手机分别是桌面上的灵动岛、亮起的卡片和卡片详情" width="100%"></p>
 
-用 iPhone 读、写和模拟 NFC 标签。需要 TrollStore，iOS 16.0 以上，不需要越狱。
+用 iPhone 读、写和模拟 NFC 标签。需要 TrollStore，iOS 16.0 以上。
 
 Inlay 是卡片里由线圈和芯片组成的那片内芯，图标画的就是它。
 
