@@ -1,0 +1,59 @@
+{
+  "CADisableMinimumFrameDurationOnPhone": true,
+  "LSSupportsOpeningDocumentsInPlace": true,
+  "UISupportedInterfaceOrientations": [
+    "UIInterfaceOrientationPortrait"
+  ],
+  "CFBundleDocumentTypes": [
+    {
+      "CFBundleTypeName": "NFC Tag",
+      "CFBundleTypeRole": "Editor",
+      "LSItemContentTypes": [
+        "io.github.tenoms.inlay.card",
+        "wiki.qaq.tnfc",
+        "io.github.tenoms.flipper-nfc"
+      ],
+      "LSHandlerRank": "Alternate"
+    }
+  ],
+  "UTExportedTypeDeclarations": [
+    {
+      "UTTypeIdentifier": "io.github.tenoms.inlay.card",
+      "UTTypeDescription": "Inlay Card",
+      "UTTypeConformsTo": [
+        "public.data"
+      ],
+      "UTTypeTagSpecification": {
+        "public.filename-extension": [
+          "inlay"
+        ]
+      }
+    }
+  ],
+  "UTImportedTypeDeclarations": [
+    {
+      "UTTypeIdentifier": "wiki.qaq.tnfc",
+      "UTTypeDescription": "TrollNFC Tag",
+      "UTTypeConformsTo": [
+        "public.data"
+      ],
+      "UTTypeTagSpecification": {
+        "public.filename-extension": [
+          "tnfc"
+        ]
+      }
+    },
+    {
+      "UTTypeIdentifier": "io.github.tenoms.flipper-nfc",
+      "UTTypeDescription": "Flipper NFC",
+      "UTTypeConformsTo": [
+        "public.data"
+      ],
+      "UTTypeTagSpecification": {
+        "public.filename-extension": [
+          "nfc"
+        ]
+      }
+    }
+  ]
+}

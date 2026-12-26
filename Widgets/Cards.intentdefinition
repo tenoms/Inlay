@@ -1,0 +1,31 @@
+{
+  "INEnums": [], "INIntentDefinitionModelVersion": "1.2", "INIntentDefinitionNamespace": "TrlNFC", "INIntentDefinitionSystemVersion": "23G93",
+  "INIntentDefinitionToolsBuildVersion": "16C5032a", "INIntentDefinitionToolsVersion": "16.2",
+  "INIntents": [{
+    "INIntentName": "PickCards", "INIntentTitle": "卡片", "INIntentTitleID": "卡片", "INIntentType": "Custom", "INIntentVerb": "View", "INIntentCategory": "information",
+    "INIntentConfigurable": true, "INIntentEligibleForWidgets": true, "INIntentIneligibleForSuggestions": true, "INIntentLastParameterTag": 1,
+    "INIntentParameters": [{
+      "INIntentParameterName": "cards", "INIntentParameterDisplayName": "卡片", "INIntentParameterDisplayNameID": "卡片", "INIntentParameterDisplayPriority": 1, "INIntentParameterTag": 1,
+      "INIntentParameterType": "Object", "INIntentParameterObjectType": "Choice", "INIntentParameterObjectTypeNamespace": "TrlNFC",
+      "INIntentParameterConfigurable": true, "INIntentParameterSupportsDynamicEnumeration": true,
+      "INIntentParameterSupportsMultipleValues": true, "INIntentParameterFixedSizeArray": true, "INIntentParameterArraySizes": [
+        {"INIntentParameterArraySizeSize": 1, "INIntentParameterArraySizeSizeClass": "Small"},
+        {"INIntentParameterArraySizeSize": 4, "INIntentParameterArraySizeSizeClass": "Medium"},
+        {"INIntentParameterArraySizeSize": 8, "INIntentParameterArraySizeSizeClass": "Large"},
+        {"INIntentParameterArraySizeSize": 1, "INIntentParameterArraySizeSizeClass": "AccessoryCircular"},
+        {"INIntentParameterArraySizeSize": 1, "INIntentParameterArraySizeSizeClass": "AccessoryInline"},
+        {"INIntentParameterArraySizeSize": 1, "INIntentParameterArraySizeSizeClass": "AccessoryRectangular"}
+      ]
+    }],
+    "INIntentResponse": {"INIntentResponseCodes": [{"INIntentResponseCodeName": "success", "INIntentResponseCodeSuccess": true}, {"INIntentResponseCodeName": "failure"}]}
+  }],
+  "INTypes": [{
+    "INTypeName": "Choice", "INTypeDisplayName": "卡片", "INTypeDisplayNameID": "卡片", "INTypeLastPropertyTag": 99,
+    "INTypeProperties": [
+      {"INTypePropertyName": "identifier", "INTypePropertyDefault": true, "INTypePropertyDisplayPriority": 1, "INTypePropertyTag": 1, "INTypePropertyType": "String"},
+      {"INTypePropertyName": "displayString", "INTypePropertyDefault": true, "INTypePropertyDisplayPriority": 2, "INTypePropertyTag": 2, "INTypePropertyType": "String"},
+      {"INTypePropertyName": "pronunciationHint", "INTypePropertyDefault": true, "INTypePropertyDisplayPriority": 3, "INTypePropertyTag": 3, "INTypePropertyType": "String"},
+      {"INTypePropertyName": "alternativeSpeakableMatches", "INTypePropertyDefault": true, "INTypePropertyDisplayPriority": 4, "INTypePropertySupportsMultipleValues": true, "INTypePropertyTag": 4, "INTypePropertyType": "SpeakableString"}
+    ]
+  }]
+}

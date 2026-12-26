@@ -1,0 +1,24 @@
+{
+  "CFBundleName": "Inlay",
+  "CFBundleDisplayName": "Inlay",
+  "MinimumOSVersion": "16.0",
+  "LSRequiresIPhoneOS": true,
+  "UIDeviceFamily": [
+    1
+  ],
+  "CFBundleDevelopmentRegion": "en",
+  "CFBundleLocalizations": [
+    "en",
+    "zh-Hans"
+  ],
+  "CFBundleIcons": {
+    "CFBundlePrimaryIcon": {
+      "CFBundleIconFiles": [
+        "AppIcon29x29",
+        "AppIcon40x40",
+        "AppIcon60x60"
+      ]
+    }
+  },
+  "UILaunchScreen": {}
+}

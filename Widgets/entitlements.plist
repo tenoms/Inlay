@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>platform-application</key><true/>
+	<!-- A tap goes to the runner instead of opening an app. -->
+	<key>com.apple.chrono.open-urls-direct</key><true/>
+	<!-- The cards. An extension stays in the sandbox whatever it asks for, but may look out of it. -->
+	<key>com.apple.security.exception.files.absolute-path.read-only</key>
+	<array><string>/private/var/mobile/Library/io.github.tenoms.inlay/</string></array>
+</dict>
+</plist>

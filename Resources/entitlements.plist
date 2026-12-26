@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>platform-application</key><true/>
+	<key>com.apple.private.security.no-sandbox</key><true/>
+	<!-- Without the sandbox, iOS refuses even the app's own data folder unless this is here. -->
+	<key>com.apple.private.security.storage.AppDataContainers</key><true/>
+	<!-- The NFC chip. -->
+	<key>com.apple.private.stockholm.allow</key><true/>
+	<key>com.apple.nfrestore</key><true/>
+	<key>com.apple.private.applesse.allow</key><true/>
+	<!-- The island above other apps. -->
+	<key>com.apple.springboard.accessibility-window-hosting</key><true/>
+	<key>com.apple.QuartzCore.displayable-context</key><true/>
+	<key>com.apple.QuartzCore.secure-mode</key><true/>
+	<!-- The widgets. -->
+	<key>com.apple.chronod.toolservices</key><true/>
+	<key>com.apple.private.MobileContainerManager.allowed</key><true/>
+	<key>com.apple.private.mobileinstall.allowedSPI</key><array><string>InstallForLaunchServices</string></array>
+	<key>com.apple.security.iokit-user-client-class</key>
+	<array>
+		<string>AGXDeviceUserClient</string>
+		<string>AGXCommandQueue</string>
+		<string>AGXSharedUserClient</string>
+		<string>AppleJPEGDriverUserClient</string>
+		<string>AppleStockholmControlUserClient</string>
+		<string>IOMobileFramebufferUserClient</string>
+		<string>IOSurfaceAcceleratorClient</string>
+		<string>IOSurfaceRootUserClient</string>
+		<string>IOUserClient</string>
+	</array>
+</dict>
+</plist>
