@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Puts the app together. bundle.sh <app> <sdk> <target> [more for the app's swiftc]
 set -eu
-app=$1 sdk=$2 target=$3 runner="$1/Runner.app" id=io.github.tenoms.inlay version=1.2.0; shift 3
+app=$1 sdk=$2 target=$3 runner="$1/Runner.app" id=io.github.tenoms.inlay version=1.2.1; shift 3
 work=$(mktemp -d /tmp/inlay-bundle.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 swift() { xcrun -sdk $sdk swiftc ${OPTIMIZE:--O} -wmo -swift-version 5 -parse-as-library -target $target -Xlinker -dead_strip "$@" }
