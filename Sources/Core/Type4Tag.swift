@@ -37,7 +37,7 @@ struct Type4Tag {
       return ok
     case (0, 0xB0) where open != 0:
       let writing: UInt8 = isWritable ? 0 : 0xFF
-      let content = open == Self.message ? file : Data([0, 15, 0x20, 0, 0xFF, 0, 0xFF, 4, 6, 0xE1, 4]) + room.bytes(2) + [0, writing]
+      let content = open == Self.message ? file : Data([0, 15, 0x20, 0, 0x54, 0, 0xFF, 4, 6, 0xE1, 4]) + room.bytes(2) + [0, writing]
       guard place < content.count else { return 0x6B00.bytes(2) }
       let part = content.dropFirst(place).prefix(expected)
       if open == Self.message, place + part.count >= 2 + length { wasRead = true }

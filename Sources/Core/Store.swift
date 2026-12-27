@@ -6,7 +6,7 @@ import notify
 struct Job: Codable, Equatable {
   enum Kind: String, Codable { case use, scan, write, lock, format }
   enum Phase: String, Codable { case asked, ready, busy, done, failed }
-  var kind = Kind.use, card: Tag.ID?, isRepeated = false, phase = Phase.asked, note = "", end = Date() + 10
+  var id = UUID(), kind = Kind.use, card: Tag.ID?, isRepeated = false, phase = Phase.asked, note = "", end = Date() + 10
 }
 
 /// What the user has chosen: how many seconds a card waits for a reader, how many uses of each card are kept, and whether the middle of the Dynamic Island is lit.

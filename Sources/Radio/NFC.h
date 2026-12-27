@@ -24,23 +24,27 @@ typedef struct {
     uint8_t uid[16], uidLength;
 } NFTag;
 typedef struct { bool readable, writable; uint64_t used, capacity; } NFNdefInfo;
+/// Zero is Apple's default for everything, such as 300 ms from one look for tags to the next. Without the options it really is zero.
+typedef struct { const char *path, *auxiliaryPath; const void *queue; uint32_t flags, period, timeout, reserved[3]; } NFOptions;
 /// Polling and emulation exclude each other.
 typedef struct { bool detectsField; uint32_t polling; bool express; uint32_t emulation; bool secureElementReads; } NFMode;
 /// Who answers a reader. In `host`, 2 is this process while it emulates and 3 while it reads.
 typedef struct { uint32_t secureElement, host; struct { uint8_t length, aid[16]; } applications[10]; uint64_t applicationCount; uint8_t reserved; bool everythingToHost; } NFRouting;
-/// The tag a reader finds, before any command.
-typedef struct { uint32_t host, technology; bool enabled; uint8_t uid[10], uidLength, history[48], historyLength, sak, atqa[2], maxRate, frameWaiting; } NFListenConfig;
+/// The tag a reader finds, before any command. timing is TB(1) of the answer to select: the upper half says how long the reader waits for an answer,
+/// 0.3 ms times two to the power of it, and the lower half how long it waits before the first command.
+typedef struct { uint32_t host, technology; bool enabled; uint8_t uid[10], uidLength, history[48], historyLength, sak, atqa[2], maxRate, timing; } NFListenConfig;
 
 _Static_assert(sizeof(NFTag) == 96 && offsetof(NFTag, a.sak) == 16 && offsetof(NFTag, felica.pmm) == 23 && offsetof(NFTag, iso15693.dsfid) == 21 && offsetof(NFTag, uid) == 72, "NFTag");
 _Static_assert(sizeof(NFNdefInfo) == 24 && sizeof(NFMode) == 20 && offsetof(NFMode, emulation) == 12, "NFNdefInfo, NFMode");
 _Static_assert(sizeof(NFRouting) == 200 && offsetof(NFRouting, everythingToHost) == 193, "NFRouting");
-_Static_assert(sizeof(NFListenConfig) == 76 && offsetof(NFListenConfig, sak) == 69 && offsetof(NFListenConfig, frameWaiting) == 73, "NFListenConfig");
+_Static_assert(sizeof(NFListenConfig) == 76 && offsetof(NFListenConfig, sak) == 69 && offsetof(NFListenConfig, timing) == 73, "NFListenConfig");
+_Static_assert(sizeof(NFOptions) == 48 && offsetof(NFOptions, flags) == 24, "NFOptions");
 
-NFDriverRef NFDriverOpen(const void *options, bool *supported);
+NFDriverRef NFDriverOpen(const NFOptions *, bool *supported);
 /// Without it, Apple's code quits the process when the chip hangs.
 void NFDriverPreventReset(NFDriverRef, bool);
 NFStatus NFDriverLoadStack(NFDriverRef, uint32_t flags);
-/// event: 1 the field of a reader (context, whether it is there), 6 a reader (context, remote), 11 tags (context, list, count, whether there are too many).
+/// event: 1 the field of a reader (context, whether it is there), 6 a reader (context, remote), 11 tags (context, list, count, whether there are too many). A card that speaks several protocols is in the list once for each.
 void NFDriverSetCallback(NFDriverRef, uint32_t event, const void *function, void *context);
 void NFDriverSetExpressConfig(NFDriverRef, uint8_t);
 void NFDriverConfigureReaderModeRFForTransitPartner(NFDriverRef, uint32_t, uint32_t);

@@ -19,7 +19,7 @@ private let log = Logger(subsystem: Store.id, category: "job")
       default: break
       }
     }
-    Task { for await event in radio.events { await handle(event) } }
+    Task { for await (job, event) in radio.events { await handle(event, of: job) } }
   }
 
   private func begin() async {
@@ -32,36 +32,43 @@ private let log = Logger(subsystem: Store.id, category: "job")
         guard card.used <= Type4Tag.limit else { throw Trouble("内容有 \(card.used) 字节，标签只能放 \(Type4Tag.limit) 字节") }
         tag4 = Type4Tag(card.records, isWritable: card.room?.writable == true)
         used = used ?? (card.id, Tag.Use())
-        try await radio.pretend(card.chip)
+        try await radio.pretend(for: job, card.chip, tag4)
       } else {
-        try await radio.search()
+        try await radio.search(for: job)
       }
-      if store.job == job { invite(for: job.kind == .use ? Double(Store.settings.seconds) : 30) }  // and not something else by now
+      if store.job == job { invite(job, for: job.kind == .use ? Double(Store.settings.seconds) : 30) }  // and nothing has happened yet
     } catch {
+      guard store.job?.id == job.id else { return }
       used = nil
-      fail(error)
+      fail(job, error)
     }
   }
 
-  private func handle(_ event: Radio.Event) async {
-    guard let job = store.job else { return }
+  private func handle(_ event: Radio.Event, of job: Job) async {
+    // What a reader has written is kept, even if the card has just been put away.
+    if case .answered(let card) = event, let written = card.written, written.map(\.payload) != store[job.card]?.records.map(\.payload) { store.update(job.card) { $0.records = written } }
+    guard store.job?.id == job.id else { return }
     switch event {
     case .tags(let tags):
-      guard job.kind != .use, tags.count == 1 else { return await radio.searchOn(after: nil) }
-      show(.busy, String(localized: "请保持不动"), for: 30)
-      do { show(.done, try await work(job, on: tags[0]), for: job.isRepeated ? 30 : 1.6) } catch { fail(error) }
-      guard job.isRepeated || store.job?.phase == .failed else { return }
-      await radio.searchOn(after: tags[0])
-      if job.isRepeated { invite(for: 30) }
+      // One card can be there several times, but only a scan may choose between different ones.
+      guard job.kind != .use, var tag = tags.last, job.kind == .scan || Set(tags.map { Chip($0).uid }).count == 1 else { return await radio.searchOn(after: nil) }
+      show(job, .busy, String(localized: "请保持不动"), for: 30)
+      do {
+        tag = try await radio.hold(tags)
+        guard store.job?.id == job.id else { return }
+        show(job, .done, try await work(job, on: tag), for: job.isRepeated ? 30 : 1.6)
+      } catch { fail(job, error) }
+      guard let now = store.job, now.id == job.id, job.isRepeated || now.phase == .failed else { return }
+      await radio.searchOn(after: tag)
+      if job.isRepeated { invite(job, for: 30) }
     case .near: if used?.use.reach == .away { used?.use.reach = .near }
     case .reader:
       used?.use.reach = .known
-      if !tag4.wasRead { show(.busy, String(localized: "请保持不动"), for: 30) }
-    case .command(let command):
-      await radio.answer(tag4.answer(command))
-      if tag4.wasRead { show(.done, String(localized: "已刷卡"), for: 1.6) }
-      if let written = tag4.written, written.map(\.payload) != store[job.card]?.records.map(\.payload) { store.update(job.card) { $0.records = written } }
-    case .left: if job.kind == .use, !tag4.wasRead { invite(for: 4) }  // it may come back, but not for long
+      if !tag4.wasRead { show(job, .busy, String(localized: "请保持不动"), for: 30) }
+    case .answered(let card):
+      tag4 = card
+      if tag4.wasRead { show(job, .done, String(localized: "已刷卡"), for: 1.6) }
+    case .left: if !tag4.wasRead { invite(job, for: 4) }  // it may come back, but not for long
     }
   }
 
@@ -70,17 +77,16 @@ private let log = Logger(subsystem: Store.id, category: "job")
     switch job.kind {
     case .use, .scan:
       let found = try await radio.read(tag)
+      var card = found.id
       store.change { tags in
         // A card that is here already is brought up to date, unless that would lose what was saved.
         if let place = tags.firstIndex(where: { $0.chip.uid == found.chip.uid && ($0.records.isEmpty || Record.encode($0.records) == Record.encode(found.records)) }) {
           (tags[place].chip, tags[place].room, tags[place].memory) = (found.chip, found.room, found.memory)
           if tags[place].records.isEmpty { tags[place].records = found.records }
-          store.job?.card = tags[place].id
-        } else {
-          tags.insert(found, at: 0)
-          store.job?.card = found.id
-        }
+          card = tags[place].id
+        } else { tags.insert(found, at: 0) }
       }
+      if store.job?.id == job.id { store.job?.card = card }
       return String(localized: "已读取")
     case .format:
       try await radio.write([], to: tag)
@@ -91,15 +97,15 @@ private let log = Logger(subsystem: Store.id, category: "job")
     }
   }
 
-  private func invite(for seconds: Double) {
+  private func invite(_ job: Job, for seconds: Double) {
     let words: [Job.Kind: String.LocalizationValue] = [.use: "贴近读卡器", .scan: "贴近标签", .write: "贴近要写入的标签", .lock: "贴近标签，写入后永久锁定", .format: "贴近要清空的标签"]
-    if let kind = store.job?.kind { show(.ready, String(localized: words[kind]!), for: seconds) }
+    show(job, .ready, String(localized: words[job.kind]!), for: seconds)
   }
-  private func fail(_ error: Error) { show(.failed, error.localizedDescription, for: 5) }
+  private func fail(_ job: Job, _ error: Error) { show(job, .failed, error.localizedDescription, for: 5) }
 
-  /// When the time is up, the job is over. Nobody has to put a card away.
-  private func show(_ phase: Job.Phase, _ note: String, for seconds: Double) {
-    guard var job = store.job else { return }
+  /// When the time is up, the job is over. Nobody has to put a card away. Nothing is shown of a job that made way for another.
+  private func show(_ last: Job, _ phase: Job.Phase, _ note: String, for seconds: Double) {
+    guard var job = store.job, job.id == last.id else { return }
     (job.phase, job.note, job.end) = (phase, note, Date() + seconds)
     log.notice("\(job.kind.rawValue, privacy: .public) \(phase.rawValue, privacy: .public) \(note, privacy: .public)")
     store.job = job

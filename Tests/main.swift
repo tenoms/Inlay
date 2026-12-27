@@ -28,7 +28,7 @@ for _ in 0..<20000 {  // whatever comes from the air must never crash
 let message = Record.encode([link, text]), ok = bytes("9000")
 var card = Type4Tag([link, text], isWritable: false), pad = Type4Tag([], isWritable: true)
 check(card.answer(bytes("00A4000C02E103")) == bytes("6986"), "nothing before the application is selected")
-check(card.answer(bytes("00A4040007D276000085010100")) == ok && card.answer(bytes("00A4000C02E103")) == ok && card.answer(bytes("00B000000F")).hex().hasPrefix("000F2000FF00FF0406E104"), "says what it can do")
+check(card.answer(bytes("00A4040007D276000085010100")) == ok && card.answer(bytes("00A4000C02E103")) == ok && card.answer(bytes("00B000000F")).hex().hasPrefix("000F20005400FF0406E104"), "says what it can do")
 check(card.answer(bytes("00A4000C02E104")) == ok && card.answer(bytes("00B0000002")) == message.count.bytes(2) + ok && !card.wasRead, "how long it is")
 var got = Data()
 while got.count < message.count { got += card.answer([0, 0xB0] + (got.count + 2).bytes(2) + [59]).dropLast(2) }
@@ -70,7 +70,7 @@ check([Tag](arrayLiteral: own, { var tag = Tag(); tag.uses = [Tag.Use(date: now 
   await reach(.failed, "too much to be a tag")
   store.update(own.id) { $0.records = [link] }
   await ask(Job(card: own.id))
-  check(driver.shownUID == own.chip.uid && driver.mode.emulation == 1, "shows the UID")
+  check(driver.shownUID == own.chip.uid && driver.mode.emulation == 3, "shows the UID")
   driver.readAll()
   await reach(.done, "a reader has read it")
   await reach(nil, "puts itself away")
@@ -116,16 +116,64 @@ check([Tag](arrayLiteral: own, { var tag = Tag(); tag.uses = [Tag.Use(date: now 
   driver.findTag()
   await reach(.failed, "too much for the tag")
   store.update(own.id) { $0.records = [link] }
-  (driver.message, driver.isFormatted) = (Data(), false)
+  for (status, key, protocols) in [(12, "00A1B2C3D4E5", 1), (1, "D3F7D3F7D3F7", 1), (6, "000000000000", 2)] as [(NFStatus, String, UInt)] {
+    (driver.message, driver.isFormatted, driver.blankStatus, driver.key, driver.protocols) = (Data(), false, status, bytes(key), protocols)
+    await ask(Job(kind: .write, card: own.id))
+    driver.findTag()
+    await reach(.done, "formats a tag that says \(status) and speaks \(protocols) protocols")
+    check(driver.message == Record.encode([link]), "it is on the tag")
+  }
+  driver.message = Data()
   await ask(Job(kind: .lock, card: own.id))
   driver.findTag()
-  await reach(.done, "formats, writes and locks")
-  check(driver.message == Record.encode([link]) && driver.isLocked, "it is on the tag")
+  await reach(.done, "writes and locks")
+  check(driver.message == Record.encode([link]) && driver.isLocked, "it is on the tag for good")
   await ask(Job(kind: .format))
   driver.findTag()
   await reach(.failed, "a locked tag stays as it is")
   Store.put(Job(card: UUID()))
   await reach(.failed, "a card that is gone")
+
+  // Something else is wanted before the last job has come to its end.
+  var other = Tag()
+  (other.records, other.room) = ([text], .init(writable: true, capacity: 8000))
+  store.change { $0 = [own, other] }
+  store.update(own.id) { ($0.records, $0.room) = ([link], .init(writable: true, capacity: 8000)) }
+  driver.stays = true
+  func isOut(_ card: Tag, _ what: String) async {
+    await reach(.ready, what)
+    try? await Task.sleep(nanoseconds: 500_000_000)
+    let left = store.job?.end.timeIntervalSinceNow ?? 0
+    check(store.job?.phase == .ready && store.job?.card == card.id && driver.mode.emulation == 3 && (8...10).contains(left), "\(what), with all its time: \(left) \(store.job?.note ?? "")")
+    store.job = nil
+  }
+  await ask(Job(card: own.id))
+  driver.talk([bytes("00A4040007D276000085010100")]) { _ in }
+  await reach(.busy, "a reader is there")
+  Store.put(Job(card: other.id))
+  await isOut(other, "another card while a reader is there")
+
+  await ask(Job(card: own.id))
+  driver.talk(["00A4040007D276000085010100", "00A4000C02E104", "00D6000005" + "0003D00000"].map(bytes)) { _ in }
+  usleep(600_000)  // the island is being drawn, and nothing else gets its turn
+  Store.put(Job(card: other.id))
+  await isOut(other, "another card right after a reader has written")
+  check(plain(store[other.id]?.records) == plain([text]) && store[own.id]?.records.isEmpty == true, "what was written is on the card it was written to")
+
+  (driver.message, driver.isFormatted, driver.isLocked, driver.isSlow) = (Record.encode([text]), true, false, true)
+  await ask(Job(kind: .scan))
+  driver.findTag()
+  await reach(.busy, "reads a slow tag")
+  Store.put(Job(card: own.id))
+  await isOut(own, "a card while a tag is read")
+
+  driver.isSlow = false
+  await ask(Job(kind: .scan, isRepeated: true))
+  driver.findTag()
+  await reach(.done, "scans one of many")
+  Store.put(Job(card: own.id))
+  await isOut(own, "a card while a tag still lies there")
+  driver.stays = false
   store.job = nil
   _ = worker
 }

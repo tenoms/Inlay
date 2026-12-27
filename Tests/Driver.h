@@ -6,6 +6,12 @@
 @property (class, readonly, nonnull) Rehearsal *shared;
 @property (nonatomic, nonnull) NSData *message;
 @property (nonatomic) BOOL isFormatted, isLocked;
+/// What the tag says before it is formatted, the key it takes, and how many protocols it speaks. The last one is that with the NDEF side.
+@property (nonatomic) NFStatus blankStatus;
+@property (nonatomic, nonnull) NSData *key;
+@property (nonatomic) NSUInteger protocols;
+/// Whether the tag or the reader stays where it is, and whether the tag takes its time.
+@property (nonatomic) BOOL stays, isSlow;
 /// How the phone looks to a reader now, and what the mode is.
 @property (nonatomic, nullable) NSData *shownUID;
 @property (nonatomic, readonly) NFMode mode;
