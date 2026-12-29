@@ -8,7 +8,7 @@ stage=$(mktemp -d .build/pack.XXXXXX)
 trap 'rm -rf "$stage"' EXIT
 app="$stage/Payload/Inlay.app"
 # What the linker has to know of Apple's libraries, from the functions in the header.
-for library in PN548_API:NFDriver nfshared:NFData NFC_Comet:phLibNfc; do
+for library in PN548_API:NFDriver 'nfshared:NF(Data|Log)' NFC_Comet:phLibNfc; do
   symbols=$(grep -oE "\b${library#*:}\w*\(" Sources/Radio/NFC.h | sort -u | sed 's/^/_/; s/($/, /' | tr -d '\n')
   print -r -- "--- !tapi-tbd
 tbd-version: 4

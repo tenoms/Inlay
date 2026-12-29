@@ -96,7 +96,7 @@ struct TagView: View {
       .onDelete { places in tag.uses.removeAll { use in places.contains { shown[$0] == use } } }
       if uses.count > 3, !showsAll { Button("全部 \(uses.count) 次") { showsAll = true } }
       Menu("清空记录") { Button("清空 \(uses.count) 次记录", role: .destructive) { tag.uses = [] } }
-    } header: { Text("用卡记录") } footer: { Text("只认卡号的门禁读完不一定有回应，会记为“靠近了读卡器”。") }
+    } header: { Text("用卡记录") }
   }
 
   private var facts: [(LocalizedStringKey, String)] {

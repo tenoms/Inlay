@@ -7,6 +7,7 @@ typedef void (^Receiver)(NFStatus, NFData *);
     void (*onTags)(void *, const NFTag *, uint32_t, uint32_t);
     void (*onReader)(void *, NFRemoteRef);
     void (*onField)(void *, bool);
+    void (*onLog)(int, const char *, ...);
     NFMode now;
     uint8_t patience;    // as a reader is told in the answer to select
     NFRemoteRef held;
@@ -41,7 +42,12 @@ typedef void (^Receiver)(NFStatus, NFData *);
 }
 /// Set up for express cards, the chip only looks for a field, and no reader finds it.
 - (BOOL)isCard { return now.emulation && !now.express; }
-- (void)pass { if (self.isCard) onField(NULL, true); }
+- (void)come { if (self.isCard) onField(NULL, true); }
+- (void)pass {
+    if (!self.isCard) return;
+    onField(NULL, true);
+    onLog(5, "%s:%i target lost", "_Callback_NFDriverNotifyDiscovery", 2285);
+}
 /// What a phone does that is held to a tag.
 - (void)readAll {
     NSMutableArray *list = [NSMutableArray new];
@@ -141,6 +147,7 @@ NFData *NFDataCreateWithBytes(const void *bytes, size_t length) {
     memcpy((void *)data->bytes, bytes, length);
     return data;
 }
+void NFLogSetLogger(uint32_t kind, const void *function) { if (kind == 0) R->onLog = function; }
 void NFDataRelease(NFData *data) { free((void *)data->bytes); free(data); }
 uint64_t phLibNfc_Mgt_SetCE_ConfigParams(uint64_t hardware, const NFListenConfig *look, void (*done)(uint64_t, void *, uint32_t), void *context) {
     if (hardware != 1) return 49;

@@ -61,13 +61,17 @@ private let log = Logger(subsystem: Store.id, category: "job")
       guard let now = store.job, now.id == job.id, job.isRepeated || now.phase == .failed else { return }
       await radio.searchOn(after: tag)
       if job.isRepeated { invite(job, for: 30) }
-    case .near: if used?.use.reach == .away { used?.use.reach = .near }
+    case .near: reach(.near)
+    case .passed: if reach(.known) { show(job, .done, String(localized: "已刷卡"), for: 1.6) }  // unless it has talked, then this is only its end
     case .reader:
-      used?.use.reach = .known
+      reach(.known)
       if !tag4.wasRead { show(job, .busy, String(localized: "请保持不动"), for: 30) }
     case .answered(let card):
       tag4 = card
-      if tag4.wasRead { show(job, .done, String(localized: "已刷卡"), for: 1.6) }
+      if tag4.wasRead {
+        reach(.read)
+        show(job, .done, String(localized: "已刷卡"), for: 1.6)
+      }
     case .left: if !tag4.wasRead { invite(job, for: 4) }  // it may come back, but not for long
     }
   }
@@ -117,10 +121,23 @@ private let log = Logger(subsystem: Store.id, category: "job")
     after(0.5, quit)  // when the island has closed
   }
 
-  /// Writes down when a card was used, over the oldest ones when there are enough. One that was put away at once was none.
+  /// Says whether a reader got further than before. That is written down at once: when the phone is locked, iOS ends this process without a word.
+  @discardableResult private func reach(_ reach: Tag.Use.Reach) -> Bool {
+    guard let last = used?.use.reach.rawValue, last < reach.rawValue else { return false }
+    used?.use.reach = reach
+    keep()
+    return true
+  }
+
+  /// Writes down when a card was used, over the oldest ones when there are enough.
+  private func keep() {
+    guard let used else { return }
+    store.update(used.card) { card in card.uses = (card.uses.filter { $0.date != used.use.date } + [used.use]).suffix(Store.settings.uses) }
+  }
+
+  /// One that was put away at once was no use.
   private func settle() {
-    if tag4.wasRead { used?.use.reach = .read }
-    if let used, used.use.reach != .away || Date().timeIntervalSince(used.use.date) > 3 { store.update(used.card) { $0.uses = ($0.uses + [used.use]).suffix(Store.settings.uses) } }
+    if let used, used.use.reach == .away, Date().timeIntervalSince(used.use.date) > 3 { keep() }
     used = nil
   }
 

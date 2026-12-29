@@ -80,7 +80,6 @@
 "靠近了读卡器" = "Reader nearby";
 "读了卡号" = "UID read";
 "读了内容" = "Content read";
-"只认卡号的门禁读完不一定有回应，会记为“靠近了读卡器”。" = "Door readers that only want the UID may give no sign. Those uses show as “Reader nearby”.";
 "使用卡片" = "Use Card";
 "停止" = "Stop";
 "请保持不动" = "Hold still";

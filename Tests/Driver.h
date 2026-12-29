@@ -19,6 +19,8 @@
 - (void)findTag;
 /// Holds the phone to a reader that only looks at the UID.
 - (void)pass;
+/// Brings the phone into the field of a reader that does not get to the card.
+- (void)come;
 /// Lets a reader read the message.
 - (void)readAll;
 /// Lets a reader send commands, and gives the answers.

@@ -8,7 +8,7 @@ struct Trouble: LocalizedError, Equatable {
 
 /// The NFC chip, through Apple's driver. nfcd has to be out of the way, which keeper.c sees to.
 actor Radio {
-  enum Event { case tags([NFTag]), near, reader, answered(Type4Tag), left }
+  enum Event { case tags([NFTag]), near, passed, reader, answered(Type4Tag), left }
 
   /// There is one chip, and Apple's callbacks have to find it.
   static let shared = Radio()
@@ -45,6 +45,9 @@ actor Radio {
     NFDriverSetCallback(driver, 1, unsafeBitCast(onField, to: UnsafeRawPointer.self), nil)
     NFDriverSetCallback(driver, 11, unsafeBitCast(onTags, to: UnsafeRawPointer.self), nil)
     NFDriverSetCallback(driver, 6, unsafeBitCast(onReader, to: UnsafeRawPointer.self), nil)
+    // A reader that only wants the UID picks the card and goes away again. The driver has no callback for that, but it says so in its log.
+    let onLog: @convention(c) (Int32, UnsafePointer<CChar>?) -> Void = { _, text in if let text, strstr(text, "target lost") != nil { Task { await Radio.shared.tell(.passed) } } }
+    NFLogSetLogger(0, unsafeBitCast(onLog, to: UnsafeRawPointer.self))
     guard NFDriverLoadStack(driver, 0) == 0 else { throw Trouble("NFC 芯片没有响应") }
     NFDriverSetExpressConfig(driver, 0)
     NFDriverConfigureReaderModeRFForTransitPartner(driver, 0, 3)

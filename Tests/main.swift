@@ -88,13 +88,19 @@ check([Tag](arrayLiteral: own, { var tag = Tag(); tag.uses = [Tag.Use(date: now 
 
   for reach: Tag.Use.Reach in [.near, .known] {
     await ask(Job(card: own.id))
-    if reach == .near { driver.pass() } else { driver.talk([]) { _ in } }
+    if reach == .near { driver.come() } else { driver.talk([]) { _ in } }
     try? await Task.sleep(nanoseconds: 200_000_000)
+    check(Store.saved?.first?.uses.last?.reach == reach, "a reader came \(reach), and that is kept before the job is over")
     store.job = nil
     try? await Task.sleep(nanoseconds: 100_000_000)
-    check(store[own.id]?.uses.last?.reach == reach, "a reader came \(reach)")
   }
   check(store[own.id]?.uses.map(\.reach) == [.near, .known], "the oldest use makes way")
+  await ask(Job(card: own.id))
+  driver.pass()
+  await reach(.done, "a reader that only wants the UID has it", within: 0.5)
+  driver.pass()
+  check(Store.saved?.first?.uses.map(\.reach) == [.known, .known], "which is kept at once, as one use")
+  await reach(nil, "and puts the card away, however often it looks")
   Store.settings = Settings()
 
   isOver = false

@@ -69,5 +69,7 @@ bool NFDriverRemoteDevSend(NFDriverRef, NFRemoteRef, const uint8_t *, uint32_t);
 NFData *NFDataCreateWithBytes(const void *, size_t);
 NFData *NFDataCreateWithLength(size_t);
 void NFDataRelease(NFData *);
+/// kind 0 is the driver's own log. The function gets a level, the text as for printf, and what belongs into it.
+void NFLogSetLogger(uint32_t kind, const void *function);
 /// Answers 13 when it has begun, and 49 when there is no such hardware.
 uint64_t phLibNfc_Mgt_SetCE_ConfigParams(uint64_t hardware, const NFListenConfig *, void (*done)(uint64_t, void *, uint32_t), void *context);
