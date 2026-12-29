@@ -71,7 +71,12 @@ struct IslandView: View {
     .animation(.spring(response: 0.42, dampingFraction: 0.72), value: job)
     .onAppear { isOpen = true }
     .onChange(of: job) { job in if let job { last = job } }
-    .onChange(of: phase) { phase in if let phase { AudioServicesPlaySystemSound([.done: 1407, .failed: 1521][phase] ?? 1519) } }
+    .onChange(of: phase) { phase in
+      // 1407 is what Apple Pay plays. A silent phone keeps it quiet and still, so there is a tap with it that always comes. iOS drops one that begins while the last still goes on, for 0.1 s.
+      if let sounds: [SystemSoundID] = phase.flatMap({ [.done: [1407, 1520], .failed: [1521]][$0] }) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { sounds.forEach(AudioServicesPlaySystemSound) }
+      } else if phase != nil { AudioServicesPlaySystemSound(1519) }
+    }
   }
 }
 
